@@ -9,13 +9,11 @@
 # /Metatrader/start.sh, which installs MT5 with the pinned versions that work
 # (MetaTrader5 5.0.6231, mt5linux 0.1.9, rpyc 5.0.1, plumbum 1.7.0, wine python
 # 3.9.13 64-bit) and starts the rpyc bridge on 8001.
+#
+# No apt here on purpose: the base image carries a winehq apt source without its
+# key, so `apt-get update` fails the build. The entrypoint uses whatever X
+# server the base image already ships.
 FROM gmag11/metatrader5_vnc:2.4
-
-# The image's own /init is s6-overlay, which only runs as PID 1; this host wraps
-# the container, so the entrypoint below runs Xvfb, start.sh and the API itself.
-RUN apt-get update \
- && apt-get install -y --no-install-recommends xvfb \
- && rm -rf /var/lib/apt/lists/*
 
 COPY feed_api.py /opt/feed/feed_api.py
 COPY entrypoint-feed.sh /opt/feed/entrypoint-feed.sh
