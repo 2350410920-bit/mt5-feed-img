@@ -1,0 +1,4 @@
+FROM gmag11/metatrader5_vnc:2.4
+COPY diag.sh /opt/feed/diag.sh
+RUN chmod +x /opt/feed/diag.sh
+ENTRYPOINT ["/opt/feed/diag.sh"]
