@@ -21,9 +21,18 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push
+      - name: Build and push to GHCR
         uses: docker/build-push-action@v6
         with:
           context: .
           push: true
           tags: ghcr.io/${{ github.repository }}:latest
+
+      # ttl.sh needs no account and allows anonymous pulls, which is what the
+      # host pulling the image needs. The tag carries the lifetime.
+      - name: Build and push to ttl.sh
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ttl.sh/mt5-feed-${{ github.run_id }}:24h
