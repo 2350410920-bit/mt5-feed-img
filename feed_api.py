@@ -21,8 +21,6 @@ import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
-from mt5linux import MetaTrader5
-
 RPYC_HOST = os.environ.get("RPYC_HOST", "127.0.0.1")
 RPYC_PORT = int(os.environ.get("RPYC_PORT", "8001"))
 # Optional: log the terminal into the account itself, so the feed does not depend
@@ -54,6 +52,11 @@ def connect(force=False):
         if _state["connected"] and not force:
             return True
         try:
+            # Imported here, not at module load: on a first run the bridge's
+            # Linux-side package is installed by the image's own start script
+            # minutes after this process starts, and the API must stay up and
+            # answer "not connected" until then instead of crashing.
+            from mt5linux import MetaTrader5
             mt5 = MetaTrader5(host=RPYC_HOST, port=RPYC_PORT)
             if MT5_LOGIN and MT5_PASSWORD and MT5_SERVER:
                 ok = mt5.initialize(login=int(MT5_LOGIN),
@@ -61,6 +64,11 @@ def connect(force=False):
                                     server=MT5_SERVER)
             else:
                 ok = mt5.initialize()
+        except ImportError as exc:
+            _state.update(mt5=None, connected=False,
+                          error="bridge client not installed yet (%s)" % exc,
+                          connected_since=None)
+            return False
         except Exception as exc:  # rpyc down, terminal gone, timeout
             _state.update(mt5=None, connected=False,
                           error="%s: %s" % (type(exc).__name__, exc),
